@@ -1,61 +1,45 @@
 <?php
-class AccountModel
-{
+class AccountModel {
     private $conn;
     private $table_name = "account";
 
-    public function __construct($db)
-    {
+    public function __construct($db) {
         $this->conn = $db;
     }
 
-    // Lấy thông tin tài khoản từ username
-    public function getAccountByUsername($username)
-    {
-        $query = "SELECT * FROM account WHERE username = :username";
+    // 1. Lấy thông tin tài khoản bằng username (Giống sách trang 70)
+    public function getAccountByUsername($username) {
+        $query = "SELECT * FROM " . $this->table_name . " WHERE username = :username LIMIT 0,1";
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':username', $username, PDO::PARAM_STR);
+        $stmt->bindParam(":username", $username);
         $stmt->execute();
-        $result = $stmt->fetch(PDO::FETCH_ASSOC); // Trả về mảng thay vì đối tượng
-        return $result;
+        
+        // Trả về Object để dùng $user->username thay vì $user['username'] (đúng chuẩn sách)
+        return $stmt->fetch(PDO::FETCH_OBJ);
     }
 
-    // Lưu tài khoản vào cơ sở dữ liệu
-    public function save($username, $name, $password, $role = "user")
-    {
-        // Mã hóa mật khẩu trước khi lưu vào cơ sở dữ liệu
-        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+    // 2. Lưu tài khoản mới (Đăng ký)
+    public function save($username, $password, $role = 'user') {
+        // Kiểm tra xem username đã tồn tại chưa
+        if ($this->getAccountByUsername($username)) {
+            return false; 
+        }
 
-        $query = "INSERT INTO " . $this->table_name . "(username, password, role, name) 
-                  VALUES (:username, :password, :role, :name)";
+        $query = "INSERT INTO " . $this->table_name . " SET username=:username, password=:password, role=:role";
         $stmt = $this->conn->prepare($query);
 
-        // Làm sạch dữ liệu trước khi bind vào câu lệnh SQL
-        $name = htmlspecialchars(strip_tags($name));
+        // Làm sạch dữ liệu (Security)
         $username = htmlspecialchars(strip_tags($username));
+        $role = htmlspecialchars(strip_tags($role));
+        
+        // Mã hóa mật khẩu theo cơ chế BCRYPT (Giống sách trang 70)
+        $hashed_password = password_hash($password, PASSWORD_BCRYPT);
 
-        // Gán giá trị vào câu lệnh
-        $stmt->bindParam(':username', $username);
-        $stmt->bindParam(':password', $hashedPassword); // Lưu mật khẩu đã mã hóa
-        $stmt->bindParam(':role', $role);
-        $stmt->bindParam(':name', $name);
+        // Gán dữ liệu vào câu lệnh
+        $stmt->bindParam(":username", $username);
+        $stmt->bindParam(":password", $hashed_password);
+        $stmt->bindParam(":role", $role);
 
-        // Thực thi câu lệnh SQL
-        try {
-            if ($stmt->execute()) {
-                return true; // Thành công
-            }
-        } catch (Exception $e) {
-            // Xử lý lỗi khi có sự cố xảy ra
-            echo "Lỗi khi lưu tài khoản: " . $e->getMessage();
-            return false;
-        }
-    }
-
-    // Kiểm tra mật khẩu khi đăng nhập
-    public function verifyPassword($password, $hashedPassword)
-    {
-        return password_verify($password, $hashedPassword);
+        return $stmt->execute();
     }
 }
-?>

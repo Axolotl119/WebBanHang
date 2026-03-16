@@ -7,7 +7,10 @@ class AccountController {
     private $db;
 
     public function __construct() {
-        session_start(); // Đảm bảo session được khởi tạo
+        // Khởi tạo session một lần duy nhất ở đầu
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
         $this->db = (new Database())->getConnection();
         $this->accountModel = new AccountModel($this->db);
     }
@@ -22,84 +25,63 @@ class AccountController {
 
     public function save() {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            // Lấy thông tin từ form
             $username = trim($_POST['username'] ?? '');
-            $fullName = trim($_POST['fullname'] ?? '');
             $password = $_POST['password'] ?? '';
             $confirmPassword = $_POST['confirmpassword'] ?? '';
+            $role = $_POST['role'] ?? 'user';
             $errors = [];
 
-            // Kiểm tra đầu vào
-            if (empty($username)) {
-                $errors['username'] = "Vui lòng nhập tên đăng nhập!";
-            }
-            if (empty($fullName)) {
-                $errors['fullname'] = "Vui lòng nhập họ tên!";
-            }
-            if (empty($password)) {
-                $errors['password'] = "Vui lòng nhập mật khẩu!";
-            }
-            if ($password !== $confirmPassword) {
-                $errors['confirmPass'] = "Mật khẩu và xác nhận mật khẩu không trùng khớp!";
+            // Validation cơ bản
+            if (empty($username)) $errors['username'] = "Vui lòng nhập tên đăng nhập!";
+            if (empty($password)) $errors['password'] = "Vui lòng nhập mật khẩu!";
+            if ($password !== $confirmPassword) $errors['confirmPass'] = "Mật khẩu xác nhận không khớp!";
+
+            // Kiểm tra tồn tại
+            if ($this->accountModel->getAccountByUsername($username)) {
+                $errors['account'] = "Tài khoản này đã tồn tại!";
             }
 
-            // Kiểm tra username đã tồn tại chưa
-            $account = $this->accountModel->getAccountByUsername($username);
-            if ($account) {
-                $errors['account'] = "Tài khoản này đã có người đăng ký!";
-            }
-
-            // Nếu có lỗi, quay lại trang đăng ký
             if (count($errors) > 0) {
                 include_once 'app/views/account/register.php';
             } else {
-                // Mã hóa mật khẩu
-                $hashedPassword = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
-
-                // Lưu tài khoản vào cơ sở dữ liệu
-                $result = $this->accountModel->save($username, $fullName, $hashedPassword);
+                // Gọi hàm save trong Model (Chỉ truyền username, password, role)
+                $result = $this->accountModel->save($username, $password, $role);
                 if ($result) {
                     header('Location: /webbanhang/account/login');
                     exit();
                 } else {
-                    echo "Đã xảy ra lỗi khi lưu tài khoản.";
+                    die("Lỗi hệ thống khi đăng ký.");
                 }
+            }
+        }
+    }
+
+    public function checkLogin() {
+        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $username = trim($_POST['username'] ?? '');
+            $password = $_POST['password'] ?? '';
+
+            $account = $this->accountModel->getAccountByUsername($username);
+
+            // Logic kiểm tra mật khẩu giống trang 72 trong sách
+            if ($account && password_verify($password, $account->password)) {
+                $_SESSION['username'] = $account->username;
+                $_SESSION['role'] = $account->role;
+                
+                header('Location: /webbanhang/product');
+                exit();
+            } else {
+                $error = "Tài khoản hoặc mật khẩu không đúng!";
+                include_once 'app/views/account/login.php';
             }
         }
     }
 
     public function logout() {
-        // Hủy session và đăng xuất người dùng
-        unset($_SESSION['username']);
-        unset($_SESSION['role']);
+        session_start();
+        session_unset();
+        session_destroy();
         header('Location: /webbanhang/product');
         exit();
-    }
-
-    public function checkLogin() {
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            // Lấy thông tin từ form login
-            $username = trim($_POST['username'] ?? '');
-            $password = $_POST['password'] ?? '';
-
-            // Kiểm tra tài khoản trong cơ sở dữ liệu
-            $account = $this->accountModel->getAccountByUsername($username);
-            if ($account) {
-                $hashedPassword = $account->password;
-
-                // Kiểm tra mật khẩu
-                if (password_verify($password, $hashedPassword)) {
-                    // Đăng nhập thành công
-                    $_SESSION['username'] = $account->username;
-                    $_SESSION['role'] = $account->role; // Lưu vai trò nếu cần
-                    header('Location: /webbanhang/product');
-                    exit();
-                } else {
-                    echo "Mật khẩu không chính xác!";
-                }
-            } else {
-                echo "Tài khoản không tồn tại!";
-            }
-        }
     }
 }

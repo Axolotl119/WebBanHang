@@ -8,32 +8,38 @@
                     <div class="card-body p-5 text-center">
                         <form action="/webbanhang/account/checklogin" method="post">
                             <div class="mb-md-5 mt-md-4 pb-5">
-                                <h2 class="fw-bold mb-2 text-uppercase">Login</h2>
-                                <p class="text-white-50 mb-5">Please enter your login and password!</p>
+                                <h2 class="fw-bold mb-2 text-uppercase">Đăng nhập</h2>
+                                <p class="text-white-50 mb-5">Vui lòng nhập tài khoản và mật khẩu!</p>
 
-                                <div class="form-outline form-white mb-4">
-                                    <input type="text" name="username" class="form-control form-control-lg" />
-                                    <label class="form-label" for="typeEmailX">UserName</label>
+                                <?php if (isset($error)): ?>
+                                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                        <?php echo $error; ?>
+                                    </div>
+                                <?php endif; ?>
+
+                                <div class="form-outline form-white mb-4 text-start">
+                                    <label class="form-label" for="username">Tên đăng nhập</label>
+                                    <input type="text" id="username" name="username" class="form-control form-control-lg" required />
                                 </div>
 
-                                <div class="form-outline form-white mb-4">
-                                    <input type="password" name="password" class="form-control form-control-lg" />
-                                    <label class="form-label" for="typePasswordX">Password</label>
+                                <div class="form-outline form-white mb-4 text-start">
+                                    <label class="form-label" for="password">Mật khẩu</label>
+                                    <input type="password" id="password" name="password" class="form-control form-control-lg" required />
                                 </div>
 
-                                <p class="small mb-5 pb-lg-2"><a class="text-white-50" href="#!">Forgot password?</a></p>
+                                <p class="small mb-5 pb-lg-2"><a class="text-white-50" href="#!">Quên mật khẩu?</a></p>
 
-                                <button class="btn btn-outline-light btn-lg px-5" type="submit">Login</button>
+                                <button class="btn btn-outline-light btn-lg px-5" type="submit">Đăng nhập</button>
 
                                 <div class="d-flex justify-content-center text-center mt-4 pt-1">
-                                    <a href="#!" class="text-white"><i class="fab fa-facebook-f"></i></a>
+                                    <a href="#!" class="text-white"><i class="fab fa-facebook-f fa-lg"></i></a>
                                     <a href="#!" class="text-white"><i class="fab fa-twitter fa-lg mx-4 px-2"></i></a>
-                                    <a href="#!" class="text-white"><i class="fab fa-google"></i></a>
+                                    <a href="#!" class="text-white"><i class="fab fa-google fa-lg"></i></a>
                                 </div>
                             </div>
 
                             <div>
-                                <p class="mb-0">Don't have an account? <a href="/webbanhang/account/register" class="text-white-50 fw-bold">Sign Up</a></p>
+                                <p class="mb-0">Chưa có tài khoản? <a href="/webbanhang/account/register" class="text-white-50 fw-bold">Đăng ký ngay</a></p>
                             </div>
                         </form>
                     </div>

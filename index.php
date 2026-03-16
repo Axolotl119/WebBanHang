@@ -1,55 +1,47 @@
 <?php
-
-// Khởi tạo session
+// 1. Khởi tạo session
 session_start();
 
-// Load model cần thiết
+// 2. Nạp các Model và Helper dùng chung (Rất quan trọng)
+require_once 'app/config/database.php';
 require_once 'app/models/ProductModel.php';
+require_once 'app/models/AccountModel.php'; // Nạp để login/register hoạt động
+require_once 'app/helpers/SessionHelper.php'; // Nạp để header kiểm tra được trạng thái đăng nhập
 
-// Lấy URL
-$url = isset($_GET['url']) ? $_GET['url'] : "";
-
-// Xóa dấu "/" cuối
+// 3. Lấy và làm sạch URL
+$url = $_GET['url'] ?? '';
 $url = rtrim($url, '/');
-
-// Lọc URL
 $url = filter_var($url, FILTER_SANITIZE_URL);
-
-// Tách URL
 $url = explode('/', $url);
 
-
-// Xác định controller
+// 4. Xác định Controller
+// Ví dụ: localhost/webbanhang/product -> ProductController
 $controllerName = isset($url[0]) && $url[0] != ''
     ? ucfirst($url[0]) . 'Controller'
     : 'DefaultController';
 
-
-// Xác định action
+// 5. Xác định Action
+// Ví dụ: localhost/webbanhang/product/add -> action là add
 $action = isset($url[1]) && $url[1] != ''
     ? $url[1]
     : 'index';
 
-
-// Kiểm tra controller tồn tại
+// 6. Kiểm tra file Controller có tồn tại không
 if (!file_exists('app/controllers/' . $controllerName . '.php')) {
-    die('Controller not found');
+    die("Controller không tồn tại: app/controllers/$controllerName.php");
 }
 
-
-// Load controller
+// 7. Nạp file Controller
 require_once 'app/controllers/' . $controllerName . '.php';
 
-
-// Tạo object controller
+// 8. Khởi tạo Object Controller
 $controller = new $controllerName();
 
-
-// Kiểm tra action tồn tại
+// 9. Kiểm tra hàm (Action) có tồn tại trong Controller không
 if (!method_exists($controller, $action)) {
-    die('Action not found');
+    die("Action không tồn tại: $action trong $controllerName");
 }
 
-
-// Gọi action và truyền tham số
+// 10. Gọi Action và truyền các tham số còn lại (nếu có)
+// Ví dụ: localhost/webbanhang/product/edit/5 -> truyền số 5 vào hàm edit
 call_user_func_array([$controller, $action], array_slice($url, 2));
