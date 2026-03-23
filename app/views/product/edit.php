@@ -1,78 +1,100 @@
 <?php include 'app/views/shares/header.php'; ?>
 
-<h1>Sửa sản phẩm</h1>
+<div class="container mt-4">
+    <h1>Sửa sản phẩm</h1>
+    <form id="edit-product-form">
+        <input type="hidden" id="id" name="id">
 
-<form method="POST"
-      action="/webbanhang/Product/update"
-      enctype="multipart/form-data">
-
-    <!-- ID -->
-    <input type="hidden" name="id" value="<?= $product->id ?>">
-    <input type="hidden" name="existing_image" value="<?= $product->image ?>">
-
-    <div class="form-group">
-        <label>Tên sản phẩm</label>
-        <input type="text"
-               name="name"
-               class="form-control"
-               value="<?= $product->name ?>"
-               required>
-    </div>
-
-    <div class="form-group">
-        <label>Mô tả</label>
-        <textarea name="description"
-                  class="form-control"
-                  required><?= $product->description ?></textarea>
-    </div>
-
-    <div class="form-group">
-        <label>Giá</label>
-        <input type="number"
-               name="price"
-               class="form-control"
-               step="0.01"
-               value="<?= $product->price ?>"
-               required>
-    </div>
-
-    <div class="form-group">
-        <label>Danh mục</label>
-        <select name="category_id"
-                class="form-control"
-                required>
-            <?php foreach ($categories as $category): ?>
-                <option value="<?= $category->id ?>"
-                    <?= $category->id == $product->category_id ? 'selected' : '' ?>>
-                    <?= $category->name ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-
-    <?php if ($product->image): ?>
         <div class="form-group">
-            <label>Ảnh hiện tại:</label><br>
-            <img src="/webbanhang/<?= $product->image ?>" width="120">
+            <label for="name">Tên sản phẩm:</label>
+            <input type="text" id="name" name="name" class="form-control" required>
         </div>
-    <?php endif; ?>
 
-    <div class="form-group">
-        <label>Đổi ảnh (nếu muốn)</label>
-        <input type="file"
-               name="image"
-               class="form-control">
-    </div>
+        <div class="form-group">
+            <label for="description">Mô tả:</label>
+            <textarea id="description" name="description" class="form-control" required></textarea>
+        </div>
 
-    <button type="submit" class="btn btn-primary">
-        Cập nhật
-    </button>
+        <div class="form-group">
+            <label for="price">Giá:</label>
+            <input type="number" id="price" name="price" class="form-control" step="0.01" required>
+        </div>
 
-    <a href="/webbanhang/Product"
-       class="btn btn-secondary">
-        Quay lại
-    </a>
+        <div class="form-group">
+            <label for="category_id">Danh mục:</label>
+            <select id="category_id" name="category_id" class="form-control" required>
+                </select>
+        </div>
 
-</form>
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+    </form>
+
+    <a href="/webbanhang/Product/list" class="btn btn-secondary mt-2">Quay lại danh sách sản phẩm</a>
+</div>
 
 <?php include 'app/views/shares/footer.php'; ?>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Lấy ID sản phẩm từ biến PHP truyền sang (hoặc từ URL)
+    const productId = <?= $id ?>; 
+
+    // 1. Tải dữ liệu sản phẩm hiện tại từ API
+    fetch(`/webbanhang/api/product/${productId}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('id').value = data.id;
+            document.getElementById('name').value = data.name;
+            document.getElementById('description').value = data.description;
+            document.getElementById('price').value = data.price;
+            document.getElementById('category_id').value = data.category_id;
+        })
+        .catch(error => console.error('Lỗi khi lấy dữ liệu sản phẩm:', error));
+
+    // 2. Tải danh sách danh mục từ API
+    fetch('/webbanhang/api/category')
+        .then(response => response.json())
+        .then(data => {
+            const categorySelect = document.getElementById('category_id');
+            data.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = category.name;
+                categorySelect.appendChild(option);
+            });
+        });
+
+    // 3. Xử lý sự kiện cập nhật (Submit Form)
+    document.getElementById('edit-product-form').addEventListener('submit', function(event) {
+        event.preventDefault();
+
+        const formData = new FormData(this);
+        const jsonData = {};
+        formData.forEach((value, key) => {
+            jsonData[key] = value;
+        });
+
+        // Gửi yêu cầu PUT tới API
+        fetch(`/webbanhang/api/product/${jsonData.id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(jsonData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.message === 'Product updated successfully') {
+                alert('Cập nhật sản phẩm thành công!');
+                location.href = '/webbanhang/Product';
+            } else {
+                alert('Cập nhật sản phẩm thất bại!');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra khi kết nối máy chủ.');
+        });
+    });
+});
+</script>
